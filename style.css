@@ -1062,3 +1062,103 @@ input:checked + .slider:before { transform: translateX(16px); }
 }
 
 /* --- CYBER CHAT BUBBLES --- */
+
+/* --- SUPREME MEDIA ARTIFACTS --- */
+.media-artifact {
+    background: var(--surface-glass);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+    margin: 15px 0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    animation: mediaSlideUp 0.5s ease-out;
+}
+
+.media-player-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+}
+
+.media-player-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.media-info {
+    padding: 12px 18px;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.media-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.floating-mini-player {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 320px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--primary-color);
+    border-radius: 12px;
+    z-index: 1000;
+    box-shadow: 0 15px 45px rgba(0,0,0,0.6);
+    display: none;
+    overflow: hidden;
+    animation: mediaSlideUp 0.5s ease-out;
+}
+
+.floating-header {
+    padding: 8px 12px;
+    background: var(--primary-color);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.media-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+    padding: 15px;
+}
+
+.gallery-item {
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    aspect-ratio: 1;
+    border: 2px solid transparent;
+}
+
+.gallery-item:hover {
+    transform: scale(1.08) translateY(-5px);
+    border-color: var(--primary-color);
+    box-shadow: 0 5px 15px rgba(168, 85, 247, 0.4);
+}
+
+.gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+@keyframes mediaSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}

@@ -102,12 +102,72 @@ function updateAIStatus(type, message) {
 window.safeMarked = (text) => {
     try {
         if (window.marked && typeof window.marked.parse === 'function') {
-            return window.marked.parse(text);
+            const html = window.marked.parse(text);
+            return detectAndRenderMedia(html);
         }
     } catch (e) {
         console.warn("Marked.js error, falling back to plain text.");
     }
-    return text.replace(/\n/g, '<br>'); // Fallback đơn giản
+    return text.replace(/\n/g, '<br>');
+};
+
+function detectAndRenderMedia(html) {
+    const videoRegex = /\[\[VIDEO:(.*?):(.*?):(.*?)\]\]/g;
+    const imageRegex = /\[\[IMAGE:(.*?):(.*?)\]\]/g;
+    const rawYoutubeRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
+
+    let processed = html.replace(videoRegex, (match, provider, id, title) => {
+        // Tự động trích xuất ID nếu AI trả về full link trong phần ID
+        const finalId = id.includes('=') ? id.split('=')[1].split('&')[0] : (id.includes('/') ? id.split('/').pop() : id);
+        return generateVideoHTML(finalId, title);
+    });
+
+    processed = processed.replace(rawYoutubeRegex, (match, id) => {
+        // Tự động nhận diện link YouTube thô và biến thành player
+        return generateVideoHTML(id, "Video từ YouTube");
+    });
+
+    processed = processed.replace(imageRegex, (match, url, caption) => {
+        return `
+            <div class="media-artifact">
+                <div class="gallery-item" style="aspect-ratio: auto; max-height: 400px;">
+                    <img src="${url}" alt="${caption}" style="cursor: zoom-in" onclick="window.open('${url}', '_blank')">
+                </div>
+                <div class="media-info">
+                    <span class="media-title">${caption}</span>
+                </div>
+            </div>
+        `;
+    });
+
+    return processed;
+}
+
+function generateVideoHTML(id, title) {
+    return `
+        <div class="media-artifact">
+            <div class="media-player-container">
+                <iframe src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe>
+            </div>
+            <div class="media-info">
+                <span class="media-title">${title}</span>
+                <button class="icon-btn" onclick="openFloatingPlayer('youtube', '${id}', '${title}')" style="color:var(--primary-color)">
+                    <span class="material-symbols-outlined">open_in_new</span>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+window.openFloatingPlayer = (provider, id, title) => {
+    const player = document.getElementById('floating-player');
+    const content = document.getElementById('floating-content');
+    if (player && content) {
+        player.style.display = 'block';
+        if (provider === 'youtube') {
+            content.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allowfullscreen></iframe>`;
+        }
+    }
 };
 
 window.copyToClipboard = (text, btn) => {
@@ -261,11 +321,11 @@ function loadHistoryItem(id) {
             document.getElementById('search-input').value = item.query;
             document.getElementById('search-header').style.display = 'none';
             const res = document.getElementById('search-res');
-            res.innerHTML = `<div style="background:var(--surface-color);border:1px solid var(--primary-color);padding:25px;border-radius:15px" id="inner-res"><div class="ai-markdown">${window.marked.parse(item.content)}</div></div>`;
+            res.innerHTML = `<div style="background:var(--surface-color);border:1px solid var(--primary-color);padding:25px;border-radius:15px" id="inner-res"><div class="ai-markdown">${window.safeMarked(item.content)}</div></div>`;
         } else if (item.mode === 'chat') {
             const hist = document.getElementById('chat-hist');
             hist.innerHTML = `<div style="display:flex;flex-direction:row-reverse;gap:12px"><div style="width:36px;height:36px;border-radius:50%;background:var(--border-color);display:flex;align-items:center;justify-content:center"><span class="material-symbols-outlined">person</span></div><div style="background:var(--primary-color);color:#fff;padding:12px 18px;border-radius:12px;border-top-right-radius:0">${item.query}</div></div>
-            <div style="display:flex;gap:12px;margin-top:20px"><div style="width:36px;height:36px;border-radius:50%;background:var(--primary-color);display:flex;align-items:center;justify-content:center;color:#fff"><span class="material-symbols-outlined">auto_awesome</span></div><div class="ai-markdown" style="background:var(--surface-color);border:1px solid var(--border-color);padding:12px 18px;border-radius:12px;border-top-left-radius:0">${window.marked.parse(item.content)}</div></div>`;
+            <div style="display:flex;gap:12px;margin-top:20px"><div style="width:36px;height:36px;border-radius:50%;background:var(--primary-color);display:flex;align-items:center;justify-content:center;color:#fff"><span class="material-symbols-outlined">auto_awesome</span></div><div class="ai-markdown" style="background:var(--surface-color);border:1px solid var(--border-color);padding:12px 18px;border-radius:12px;border-top-left-radius:0">${window.safeMarked(item.content)}</div></div>`;
         }
     }, 50);
 }
@@ -324,7 +384,13 @@ async function streamSupremeAPI(prompt, onChunk, options = {}) {
         webContext = await searchWeb(prompt.slice(0, 100));
     }
     
-    const finalSystem = systemPrompt || `Bạn là Siêu Trí Tuệ Supreme AI. Trả lời thông minh, chuyên sâu. Nếu có dữ liệu [KET_QUA_GIAO_THOA_DA_NGUON], hãy đối chiếu ít nhất 3 nguồn để trả lời đa chiều bằng tiếng Việt. \n\n[CONTEXT]: ${webContext || 'Không có dữ liệu mới'}`;
+    const finalSystem = systemPrompt || `Bạn là Siêu Trí Tuệ Supreme AI. Trả lời thông minh, chuyên sâu. 
+    KỸ NĂNG MỚI: Bạn có thể tìm và phát Media (Phim, Nhạc, Ảnh miễn phí). 
+    - Nếu người dùng muốn xem phim/video, bạn PHẢI tìm YouTube link và trả về định dạng: [[VIDEO:youtube:ID:Tiêu đề]]
+    - Lưu ý: Chỉ lấy ID của video (ví dụ dQw4w9WgXcQ) thay vì dán toàn bộ URL.
+    - Nếu bạn dán URL YouTube bình thường, hệ thống vẫn sẽ tự chuyển thành trình phát, nhưng hãy ưu tiên định dạng [[VIDEO:...]] để có trải nghiệm tốt nhất.
+    - Luôn đối chiếu ít nhất 3 nguồn để trả lời đa chiều bằng tiếng Việt.
+    [CONTEXT]: ${webContext || 'Không có dữ liệu mới'}`;
     const fullPrompt = `${finalSystem}\n\nNgười dùng: ${prompt}`;
 
     // CHIẾN THUẬT PHÂN TẦNG (TIERED ACCESS CONTROL)

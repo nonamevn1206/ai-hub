@@ -397,6 +397,19 @@
         </div>
     </div>
 
+    <!-- Floating Mini Player for seamless media experience -->
+    <div id="floating-player" class="floating-mini-player">
+        <div class="floating-header">
+            <span>Supreme Cinema Mini</span>
+            <button class="icon-btn" onclick="document.getElementById('floating-player').style.display='none'" style="color:white; padding:0">
+                <span class="material-symbols-outlined" style="font-size:18px">close</span>
+            </button>
+        </div>
+        <div id="floating-content" class="media-player-container">
+            <!-- Iframe or player will be injected here -->
+        </div>
+    </div>
+
     <!-- Canned Markdown Library for formatting AI Output -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="app.js"></script>
