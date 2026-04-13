@@ -27,6 +27,17 @@ const personaPrompts = {
     teacher: "Bạn là một giáo viên tận tâm, kiên nhẫn. Bạn giải thích các khái niệm phức tạp một cách đơn giản, dễ hiểu và luôn cổ vũ người học."
 };
 
+// --- HỆ THỐNG CHỈ THỊ SUPREME (GLOBAL SYSTEM INSTRUCTIONS) ---
+const SUPREME_MEDIA_INSTRUCTION = `
+[QUY TẮC BẮT BUỘC - SUPREME MEDIA]:
+1. Khi người dùng yêu cầu XEM, PHÁT, MỞ video, nhạc, phim, ảnh: Tuyệt đối KHÔNG từ chối.
+2. Sử dụng cú pháp [[VIDEO:youtube:ID:Tiêu đề]] để hiện trình phát video (ID là 11 ký tự từ YouTube).
+3. Sử dụng cú pháp [[IMAGE:URL:Mô tả]] để hiện hình ảnh.
+4. Ưu tiên lấy ID/URL từ phần [MEDIA_CONTEXT] của dữ liệu tìm kiếm được cung cấp.
+5. Nếu không tìm thấy ID chính xác, hãy dự đoán ID phù hợp nhất từ kết quả tìm kiếm, tuyệt đối không gửi link text đơn thuần.
+6. Trả lời bằng tiếng Việt, định dạng Markdown chuyên nghiệp, thẩm mỹ cao.
+`;
+
 // --- CẤU HÌNH TRÍ TUỆ ĐỈNH CAO (SUPREME MASTERPIECE) ---
 const tierModels = {
     free: {
@@ -121,11 +132,16 @@ function detectAndRenderMedia(html) {
     function extractYoutubeId(input) {
         const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
         const match = input.match(regExp);
-        return (match && match[2].length === 11) ? match[2] : input.trim();
+        const id = (match && match[2].length === 11) ? match[2] : input.trim();
+        // Kiểm tra xem có phải là ID thực không hay chỉ là placeholder/text rác
+        const isPlaceholder = id.includes('URL') || id.includes('ID') || id.length !== 11 || id.includes(' ');
+        return isPlaceholder ? null : id;
     }
 
     let processed = html.replace(videoRegex, (match, provider, id, title) => {
-        const cleanId = extractYoutubeId(id.replace(/<[^>]*>?/gm, '')); // Loại bỏ tag html nếu markdown chèn vào
+        const cleanId = extractYoutubeId(id.replace(/<[^>]*>?/gm, '')); 
+        if (!cleanId) return ''; // Nếu ID không hợp lệ, biến mất luôn cho sạch
+        
         const cleanTitle = title.replace(/<[^>]*>?/gm, '').trim();
         const youtubeUrl = `https://www.youtube.com/watch?v=${cleanId}`;
         
@@ -397,8 +413,15 @@ function loadHistoryItem(id) {
             res.innerHTML = `<div style="background:var(--surface-color);border:1px solid var(--primary-color);padding:25px;border-radius:15px" id="inner-res"><div class="ai-markdown">${window.safeMarked(item.content)}</div></div>`;
         } else if (item.mode === 'chat') {
             const hist = document.getElementById('chat-hist');
-            hist.innerHTML = `<div style="display:flex;flex-direction:row-reverse;gap:12px"><div style="width:36px;height:36px;border-radius:50%;background:var(--border-color);display:flex;align-items:center;justify-content:center"><span class="material-symbols-outlined">person</span></div><div style="background:var(--primary-color);color:#fff;padding:12px 18px;border-radius:12px;border-top-right-radius:0">${item.query}</div></div>
-            <div style="display:flex;gap:12px;margin-top:20px"><div style="width:36px;height:36px;border-radius:50%;background:var(--primary-color);display:flex;align-items:center;justify-content:center;color:#fff"><span class="material-symbols-outlined">auto_awesome</span></div><div class="ai-markdown" style="background:var(--surface-color);border:1px solid var(--border-color);padding:12px 18px;border-radius:12px;border-top-left-radius:0">${window.safeMarked(item.content)}</div></div>`;
+            hist.innerHTML = `
+                <div class="chat-message user-message">
+                    <div class="chat-avatar"><span class="material-symbols-outlined">person</span></div>
+                    <div class="chat-bubble">${item.query}</div>
+                </div>
+                <div class="chat-message ai-message">
+                    <div class="chat-avatar"><span class="material-symbols-outlined">auto_awesome</span></div>
+                    <div class="chat-bubble ai-markdown">${window.safeMarked(item.content)}</div>
+                </div>`;
         }
     }, 50);
 }
@@ -460,12 +483,9 @@ async function streamSupremeAPI(prompt, onChunk, options = {}) {
         webContext = await searchWeb(prompt.slice(0, 100) + " youtube lirik/official");
     }
     
-    const finalSystem = systemPrompt || `Bạn là Siêu Trí Tuệ Supreme AI. Trả lời thông minh, chuyên sâu. 
-    KỸ NĂNG MEDIA: Bạn PHẢI sử dụng dữ liệu từ [CONTEXT] để tìm link YouTube/Ảnh thực tế.
-    - KHÔNG ĐƯỢC tự bịa ra ID YouTube. 
-    - Luôn trả về định dạng: [[VIDEO:youtube:URL_HOẶC_ID:Tiêu đề]]
-    - Nếu có nhiều kết quả, hãy chọn kết quả đầu tiên uy tín nhất.
-    [CONTEXT]: ${webContext || 'Không có dữ liệu mới'}`;
+    const finalSystem = systemPrompt || `Bạn là Siêu AI Supreme (10X Fast). Hỗ trợ tìm video/ảnh thông minh.
+    ${SUPREME_MEDIA_INSTRUCTION}
+    [DỮ LIỆU]: ${webContext || 'Kiến thức nội tại'}`;
     const fullPrompt = `${finalSystem}\n\nNgười dùng: ${prompt}`;
 
     // CHIẾN THUẬT PHÂN TẦNG (TIERED ACCESS CONTROL)
@@ -539,7 +559,7 @@ async function streamGitHubAPI(prompt, onChunk) {
             },
             body: JSON.stringify({
                 messages: [
-                    { role: 'system', content: 'Bạn là siêu AI Supreme, hỗ trợ đa năng. Trả lời bằng tiếng Việt, định dạng Markdown chuyên nghiệp.' },
+                    { role: 'system', content: `Bạn là siêu AI Supreme, hỗ trợ đa năng. ${SUPREME_MEDIA_INSTRUCTION}` },
                     { role: 'user', content: prompt }
                 ],
                 model: 'gpt-4o',
@@ -584,35 +604,37 @@ async function streamGitHubAPI(prompt, onChunk) {
 }
 // --- CẢI TIẾN TÌM KIẾM SÂU (DEEP SEARCH 4.0 - HYPER SPEED) ---
 async function searchWeb(query) {
-    updateAIStatus('loading', '🌐 Đang tổng hợp đa nguồn...');
+    updateAIStatus('loading', '🚀 HYPER-SEARCH 10X ACTIVE...');
     try {
-        const researchQuery = `${query}`;
         const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), 1800); // Rút ngắn xuống 1.8s để AI phản hồi nhanh hơn
+        const timeout = setTimeout(() => controller.abort(), 1300); // Tối ưu tốc độ cực hạn 1.3s
         
-        const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(researchQuery)}&format=json&no_html=1`, { signal: controller.signal });
-        const data = await res.json();
-        clearTimeout(tid);
-        
+        const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`;
+        const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent('https://www.youtube.com/results?search_query=' + query)}`;
+
+        // CHẠY SONG SONG 100% (PARALLEL EXECUTION)
+        const [ddgRes, proxyRes] = await Promise.allSettled([
+            fetch(ddgUrl, { signal: controller.signal }).then(r => r.json()),
+            fetch(proxyUrl, { signal: controller.signal }).then(r => r.json())
+        ]);
+
+        clearTimeout(timeout);
         let sources = [];
-        if (data.AbstractSource) sources.push(`[${data.AbstractSource}]: ${data.Abstract}`);
-        
-        // Trích xuất đa nguồn từ RelatedTopics
-        if (data.RelatedTopics && data.RelatedTopics.length > 0) {
-            data.RelatedTopics.slice(0, 5).forEach((topic, idx) => {
-                if (topic.text && !topic.text.includes('...')) {
-                    // Cố gắng tìm tên nguồn từ văn bản hoặc định dạng lại
-                    sources.push(`[Nguồn ${idx + 1}]: ${topic.text}`);
-                }
+
+        if (ddgRes.status === 'fulfilled' && ddgRes.value.RelatedTopics) {
+            ddgRes.value.RelatedTopics.forEach(t => {
+                if (t.FirstURL?.includes('v=')) sources.push(`ID: ${t.FirstURL.split('v=')[1].split('&')[0]}`);
+                else if (t.Text) sources.push(t.Text);
             });
         }
 
-        if (sources.length === 0) return "";
-        
-        return `\n[KET_QUA_GIAO_THOA_DA_NGUON]:\n${sources.join('\n')}\n\nHãy đối chiếu các nguồn trên và trả lời khách quan.\n`;
-    } catch (e) {
-        return ""; 
-    }
+        if (proxyRes.status === 'fulfilled' && proxyRes.value.contents) {
+            const ids = proxyRes.value.contents.match(/"videoId":"([^"]{11})"/g);
+            if (ids) ids.slice(0, 8).forEach(m => sources.push(`🔥 ID: ${m.split('"')[3]}`));
+        }
+
+        return sources.length ? `[MEDIA_CONTEXT]: ${sources.join(' | ')}` : "";
+    } catch (e) { return ""; }
 }
 
 async function streamPollinationsAPI(prompt, onChunk, modelOverride) {
@@ -635,7 +657,7 @@ async function streamPollinationsAPI(prompt, onChunk, modelOverride) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     messages: [
-                        { role: 'system', content: "Bạn là Siêu Trí Tuệ Supreme AI. Trả lời thông minh, chuyên sâu. Nếu có dữ liệu tìm kiếm [KET_QUA_GIAO_THOA_DA_NGUON], hãy đối chiếu ít nhất 3 nguồn khác nhau để đưa ra câu trả lời đa chiều và chính xác nhất bằng tiếng Việt." },
+                        { role: 'system', content: `Bạn là Siêu Trí Tuệ Supreme AI. ${SUPREME_MEDIA_INSTRUCTION} \nNếu có dữ liệu tìm kiếm [KET_QUA_GIAO_THOA_DA_NGUON], hãy đối chiếu ít nhất 3 nguồn khác nhau để đưa ra câu trả lời đa chiều.` },
                         { role: 'user', content: prompt }
                     ],
                     model: model,
@@ -729,13 +751,15 @@ async function streamGeminiAPI(customPrompt, userText, onChunk, retryLevel = 0) 
     // Kích hoạt cơ chế Tự tiến hóa & Phê bình (Agentic Prompting)
     const finalSystem = `${persona}
     
+    ${SUPREME_MEDIA_INSTRUCTION}
+
     [QUY TRÌNH TỰ TIẾN HÓA]:
     - Bước 1: Phân tích dữ liệu Web thực tế: ${webContext || 'Không có dữ liệu mới'}.
     - Bước 2: Học hỏi các mô hình tư duy từ những AI hàng đầu thế giới (GPT-4o, Claude 3.5).
     - Bước 3: Tự kiểm tra lỗi logic và độ sâu học thuật.
     - Bước 4: Trình bày kết quả tối ưu nhất cho người dùng.
     
-    [YÊU CẦU]: Thực hiện đúng ý định: ${customPrompt}. Luôn thể hiện sự thông minh vượt trội và khả năng tự học hỏi từ dữ liệu bên ngoài.`;
+    [YÊU CẦU]: Thực hiện đúng ý định người dùng. Luôn thể hiện sự thông minh vượt trội.`;
 
     const contents = [{ role: "user", parts: [{ text: userText }] }];
     if (appState.currentAttachments && appState.currentAttachments.length > 0) {
@@ -1063,8 +1087,21 @@ function setupEventListeners() {
     // Sidebar & Navigation
     document.querySelectorAll('.toggle-btn').forEach(btn => btn.onclick = () => { appState.theme = btn.dataset.themeVal; applyTheme(); localStorage.setItem('aiHub_theme', appState.theme); });
     document.querySelectorAll('.color-swatch').forEach(btn => btn.onclick = () => { appState.color = btn.dataset.colorVal; applyTheme(); localStorage.setItem('aiHub_color', appState.color); });
-    document.getElementById('mobile-menu-open').onclick = () => sidebar.classList.add('open');
-    document.getElementById('mobile-menu-close').onclick = () => sidebar.classList.remove('open');
+    // Sidebar & Navigation
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const closeSidebar = () => {
+        sidebar.classList.remove('open');
+        if(backdrop) backdrop.classList.remove('active');
+    };
+
+    document.getElementById('mobile-menu-open').onclick = () => {
+        sidebar.classList.add('open');
+        if(backdrop) backdrop.classList.add('active');
+    };
+    document.getElementById('mobile-menu-close').onclick = closeSidebar;
+    if(backdrop) backdrop.onclick = closeSidebar;
+    
+    document.querySelectorAll('.toggle-btn').forEach(btn => btn.onclick = () => { appState.theme = btn.dataset.themeVal; applyTheme(); localStorage.setItem('aiHub_theme', appState.theme); });
     
     // Performance Toggle (Ultra Mode)
     const ultraMainToggle = document.getElementById('ultra-mode-toggle-main');
@@ -1251,10 +1288,20 @@ const modeData = {
                 previewZone.innerHTML = ''; 
                 appState.currentAttachments = []; 
                 
-                hist.insertAdjacentHTML('beforeend', `<div style="display:flex;flex-direction:row-reverse;gap:12px;margin-bottom:20px"><div style="width:36px;height:36px;border-radius:50%;background:var(--border-color);display:flex;align-items:center;justify-content:center"><span class="material-symbols-outlined">person</span></div><div style="background:var(--primary-color);color:#fff;padding:12px 18px;border-radius:15px;border-top-right-radius:0;max-width:80%;box-shadow:0 4px 12px rgba(0,0,0,0.1)">${q || 'Gửi tài liệu'}</div></div>`);
+                hist.insertAdjacentHTML('beforeend', `
+                    <div class="chat-message user-message">
+                        <div class="chat-avatar"><span class="material-symbols-outlined">person</span></div>
+                        <div class="chat-bubble">${q || 'Gửi tài liệu'}</div>
+                    </div>`);
                 
                 const id = 'ai-'+Date.now();
-                hist.insertAdjacentHTML('beforeend', `<div style="display:flex;gap:12px;margin-bottom:20px"><div style="width:36px;height:36px;border-radius:50%;background:var(--primary-gradient);display:flex;align-items:center;justify-content:center;color:#fff"><span class="material-symbols-outlined">auto_awesome</span></div><div id="${id}" class="ai-thinking" style="background:var(--surface-color);border:1px solid var(--border-color);padding:15px 20px;border-radius:15px;border-top-left-radius:0;max-width:85%;box-shadow:0 4px 12px rgba(0,0,0,0.1)"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`);
+                hist.insertAdjacentHTML('beforeend', `
+                    <div class="chat-message ai-message">
+                        <div class="chat-avatar"><span class="material-symbols-outlined">auto_awesome</span></div>
+                        <div id="${id}" class="chat-bubble ai-thinking">
+                            <div class="typing-dots"><span></span><span></span><span></span></div>
+                        </div>
+                    </div>`);
                 hist.scrollTop = hist.scrollHeight;
                 
                 streamSupremeAPI(fullQ, (acc) => { 

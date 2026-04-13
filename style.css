@@ -616,6 +616,12 @@ button {
     animation: pulseGold 2s infinite;
 }
 
+@keyframes pulseGold {
+    0% { box-shadow: 0 0 5px rgba(245, 158, 11, 0.4); }
+    50% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.7); }
+    100% { box-shadow: 0 0 5px rgba(245, 158, 11, 0.4); }
+}
+
 /* Switch Toggle Styles */
 .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
 .switch input { opacity: 0; width: 0; height: 0; }
@@ -1044,51 +1050,92 @@ input:checked + .slider:before { transform: translateX(16px); }
     100% { transform: scale(1); opacity: 1; }
 }
 
-/* --- SUPREME STABILITY & FEEDBACK --- */
-.typing-dots {
-    display: flex;
-    gap: 4px;
-    padding: 5px 0;
-}
-
-.typing-dots span {
-    width: 6px;
-    height: 6px;
-    background: var(--primary-color);
-    border-radius: 50%;
-    animation: typingBounce 1.4s infinite ease-in-out both;
-}
-
-.typing-dots span:nth-child(1) { animation-delay: -0.32s; }
-.typing-dots span:nth-child(2) { animation-delay: -0.16s; }
-
 @keyframes typingBounce {
     0%, 80%, 100% { transform: scale(0); }
     40% { transform: scale(1); }
 }
 
-@keyframes pulseGlow {
-    0% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.2); }
-    50% { box-shadow: 0 0 15px rgba(168, 85, 247, 0.4); }
-    100% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.2); }
-}
-
-.ai-thinking {
-    animation: pulseGlow 2s infinite ease-in-out;
-    border-left: 3px solid var(--primary-color) !important;
-}
-
 /* --- CYBER CHAT BUBBLES --- */
+.chat-message {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    animation: mediaSlideUp 0.4s ease-out;
+}
+
+.chat-message.user-message {
+    flex-direction: row-reverse;
+}
+
+.chat-bubble {
+    max-width: 80%;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    font-size: 15px;
+    line-height: 1.6;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.user-message .chat-bubble {
+    background: var(--primary-gradient);
+    color: white;
+    border-top-right-radius: 4px;
+}
+
+.ai-message .chat-bubble {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-top-left-radius: 4px;
+}
+
+.chat-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.user-message .chat-avatar {
+    background: var(--hover-bg);
+    color: var(--text-secondary);
+}
+
+.ai-message .chat-avatar {
+    background: var(--primary-gradient);
+    color: white;
+    box-shadow: 0 0 15px var(--primary-light);
+}
 
 /* --- SUPREME MEDIA ARTIFACTS --- */
 .media-artifact {
-    background: var(--surface-glass);
+    background: var(--surface-color);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     margin: 15px 0;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    animation: mediaSlideUp 0.5s ease-out;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    animation: mediaSlideUp 0.3s ease-out;
+    position: relative;
+}
+
+.media-artifact::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+    transform: translateX(-100%);
+    animation: skeleton-wave 1.5s infinite;
+    z-index: 1;
+    pointer-events: none;
+}
+
+@keyframes skeleton-wave {
+    100% { transform: translateX(100%); }
 }
 
 .media-player-container {
@@ -1231,4 +1278,101 @@ input:checked + .slider:before { transform: translateX(16px); }
 @keyframes mediaSlideUp {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- RESPONSIVE DESIGN --- */
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+    transition: opacity 0.3s ease;
+}
+
+@media (max-width: 992px) {
+    .artifacts-panel {
+        width: 100% !important;
+        right: -100% !important;
+        bottom: 0 !important;
+        top: auto !important;
+        height: 75vh !important;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+        box-shadow: 0 -10px 40px rgba(0,0,0,0.4) !important;
+    }
+    .artifacts-panel.active {
+        right: 0 !important;
+        bottom: 0 !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed !important;
+        left: -280px !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        height: 100vh !important;
+        z-index: 1000 !important;
+        transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        box-shadow: 10px 0 30px rgba(0,0,0,0.5) !important;
+    }
+    .sidebar.open {
+        left: 0 !important;
+    }
+    .sidebar-backdrop.active {
+        display: block !important;
+    }
+    .mobile-menu-btn {
+        display: flex !important;
+    }
+    .top-header {
+        padding: 0 20px !important;
+        gap: 10px !important;
+    }
+    .mode-container {
+        padding: 20px !important;
+    }
+    .current-mode-title h2 {
+        font-size: 18px !important;
+    }
+    .current-mode-title p {
+        display: none !important;
+    }
+    .ai-status-bar {
+        padding: 4px 10px !important;
+        font-size: 10px !important;
+    }
+    .pricing-grid, .history-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .chat-bubble {
+        max-width: 95% !important;
+        font-size: 14px !important;
+        padding: 12px 15px !important;
+    }
+    .chat-message {
+        gap: 8px !important;
+    }
+    .chat-avatar {
+        width: 32px !important;
+        height: 32px !important;
+    }
+    .modal {
+        width: 95% !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .logo h1 {
+        font-size: 18px !important;
+    }
+    .logo-img {
+        width: 30px !important;
+        height: 30px !important;
+    }
+    .top-header {
+        height: 60px !important;
+    }
 }
