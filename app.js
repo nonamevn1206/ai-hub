@@ -14,6 +14,8 @@ const appState = {
     ],
     history: [],
     founderMotto: 'aihub_founder_2026',
+    elevenLabsKey: '0ggMuQ1r9f9jqBu50nJn',
+    elevenLabsVoiceId: 'a3AkyqGG4v8Pg7SWQ0Y3',
     menuOrder: [],
     currentAttachments: [] 
 };
@@ -127,10 +129,38 @@ function detectAndRenderMedia(html) {
         const cleanTitle = title.replace(/<[^>]*>?/gm, '').trim();
         const youtubeUrl = `https://www.youtube.com/watch?v=${cleanId}`;
         
+        const origin = window.location.protocol === 'file:' ? '' : `&origin=${window.location.origin}`;
+        const isLocal = window.location.protocol === 'file:';
+        
+        if (isLocal) {
+            // Chế độ Fallback cho tệp cục bộ - Hiện Thumbnail siêu đẹp
+            return `
+                <div class="media-artifact">
+                    <div class="media-preview-container" onclick="window.open('${youtubeUrl}', '_blank')" title="Nhấn để xem trên YouTube">
+                        <img src="https://img.youtube.com/vi/${cleanId}/maxresdefault.jpg" onerror="this.src='https://img.youtube.com/vi/${cleanId}/0.jpg'" class="media-thumbnail">
+                        <div class="play-overlay">
+                            <span class="material-symbols-outlined">play_circle</span>
+                            <div style="margin-top:10px; font-size:12px; font-weight:400; opacity:0.8;">Cần Chạy Local Server để xem tại đây</div>
+                        </div>
+                    </div>
+                    <div class="media-info" style="gap: 10px;">
+                        <div style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                            <span class="media-title">${cleanTitle}</span>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <a href="${youtubeUrl}" target="_blank" class="icon-btn" title="Mở trực tiếp trên YouTube" style="color:#ff0000; text-decoration:none;">
+                                <span class="material-symbols-outlined">open_in_new</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         return `
             <div class="media-artifact">
                 <div class="media-player-container">
-                    <iframe src="https://www.youtube.com/embed/${cleanId}?autoplay=0&rel=0&origin=${window.location.origin}" 
+                    <iframe src="https://www.youtube-nocookie.com/embed/${cleanId}?autoplay=0&rel=0&enablejsapi=1${origin}" 
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                         allowfullscreen></iframe>
                 </div>
@@ -175,7 +205,8 @@ window.openFloatingPlayer = (provider, id, title) => {
     if (player && content) {
         player.style.display = 'block';
         if (provider === 'youtube') {
-            content.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allowfullscreen></iframe>`;
+            const origin = window.location.protocol === 'file:' ? '' : `&origin=${window.location.origin}`;
+            content.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1${origin}" allowfullscreen allow="autoplay"></iframe>`;
         }
     }
 };
@@ -190,7 +221,39 @@ window.copyToClipboard = (text, btn) => {
     });
 };
 
-window.speakText = (text) => {
+window.speakText = async (text) => {
+    // Nếu có cấu hình ElevenLabs, sử dụng Supreme Voice
+    if (appState.elevenLabsKey && appState.elevenLabsVoiceId) {
+        try {
+            updateAIStatus('loading', 'Supreme Voice đang khởi tạo...');
+            const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${appState.elevenLabsVoiceId}/stream`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'xi-api-key': appState.elevenLabsKey
+                },
+                body: JSON.stringify({
+                    text: text,
+                    model_id: "eleven_multilingual_v2",
+                    voice_settings: { stability: 0.5, similarity_boost: 0.75 }
+                })
+            });
+
+            if (!response.ok) throw new Error("ElevenLabs API Error");
+
+            const audioBlob = await response.blob();
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const audio = new Audio(audioUrl);
+            audio.play();
+            updateAIStatus('ready');
+            return;
+        } catch (e) {
+            console.error("ElevenLabs Failed, falling back to System Voice:", e);
+            updateAIStatus('error', 'Lỗi Supreme Voice, dùng giọng mặc định.');
+        }
+    }
+
+    // Fallback hệ thống
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'vi-VN';
@@ -779,6 +842,10 @@ async function init() {
     updateUserUI();
     if (appState.apiKey) discoverModel();
     
+    // Load ElevenLabs
+    appState.elevenLabsKey = localStorage.getItem('aiHub_elevenlabs_key') || '';
+    appState.elevenLabsVoiceId = localStorage.getItem('aiHub_elevenlabs_voice_id') || 'a3AkyqGG4v8Pg7SWQ0Y3';
+    
     // Khởi tạo PDF.js Worker
     if (window.pdfjsLib) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
@@ -871,6 +938,20 @@ function setupEventListeners() {
             apiKeyInput.value = appState.apiKey; 
             githubTokenInput.value = appState.githubToken;
             ultraToggle.checked = appState.ultraMode;
+            
+            // Populate ElevenLabs
+            document.getElementById('elevenlabs-key-input').value = appState.elevenLabsKey;
+            
+            const vIdInp = document.getElementById('elevenlabs-voice-id-input');
+            const vPreset = document.getElementById('voice-preset-select');
+            
+            vIdInp.value = appState.elevenLabsVoiceId;
+            
+            // Sync dropdown
+            const foundPreset = Array.from(vPreset.options).some(opt => opt.value === appState.elevenLabsVoiceId);
+            vPreset.value = foundPreset ? appState.elevenLabsVoiceId : 'custom';
+            vIdInp.style.display = foundPreset ? 'none' : 'block';
+            
             apiModal.classList.add('active');
         } else {
             alert(`Tài khoản: ${appState.currentUser.username}\nCấp độ: ${appState.tier.toUpperCase()}\n\nChỉ Admin mới có quyền cấu hình API hệ thống.`);
@@ -923,6 +1004,19 @@ function setupEventListeners() {
         btn.onclick = () => openPayment(btn.getAttribute('data-tier'));
     });
 
+    document.getElementById('voice-preset-select').onchange = (e) => {
+        const val = e.target.value;
+        const vIdInp = document.getElementById('elevenlabs-voice-id-input');
+        if (val === 'custom') {
+            vIdInp.style.display = 'block';
+            vIdInp.value = '';
+            vIdInp.focus();
+        } else {
+            vIdInp.style.display = 'none';
+            vIdInp.value = val;
+        }
+    };
+
     document.getElementById('btn-save-api').onclick = async () => {
         appState.apiKey = apiKeyInput.value.trim();
         appState.githubToken = githubTokenInput.value.trim();
@@ -930,12 +1024,40 @@ function setupEventListeners() {
         localStorage.setItem('aiHub_api_key', appState.apiKey);
         localStorage.setItem('aiHub_github_token', appState.githubToken);
         localStorage.setItem('aiHub_ultra', appState.ultraMode);
+        
+        // Save ElevenLabs
+        appState.elevenLabsKey = document.getElementById('elevenlabs-key-input').value.trim();
+        appState.elevenLabsVoiceId = document.getElementById('elevenlabs-voice-id-input').value.trim();
+        localStorage.setItem('aiHub_elevenlabs_key', appState.elevenLabsKey);
+        localStorage.setItem('aiHub_elevenlabs_voice_id', appState.elevenLabsVoiceId);
+
         apiModal.classList.remove('active');
         cachedModelId = ''; 
         updateAIStatus('loading', 'Đang xác thực Supreme AI...');
-        await discoverModel(); 
-        renderMode(appState.activeMode);
         alert("💎 Đã kích hoạt hệ thống Supreme AI!");
+    };
+
+    document.getElementById('btn-test-voice').onclick = () => {
+        const testText = "Chào mừng bạn đến với Supreme AI Hub. Giọng nói này đã được tinh chỉnh để giống với bản gốc mà bạn yêu cầu.";
+        const key = document.getElementById('elevenlabs-key-input').value.trim();
+        const voiceId = document.getElementById('elevenlabs-voice-id-input').value.trim();
+        
+        if (!key || !voiceId) {
+            alert("Vui lòng nhập ElevenLabs Key và Voice ID để thử giọng.");
+            return;
+        }
+        
+        // Temporarily set and speak
+        const oldKey = appState.elevenLabsKey;
+        const oldId = appState.elevenLabsVoiceId;
+        appState.elevenLabsKey = key;
+        appState.elevenLabsVoiceId = voiceId;
+        
+        speakText(testText);
+        
+        // Restore
+        appState.elevenLabsKey = oldKey;
+        appState.elevenLabsVoiceId = oldId;
     };
 
     // Sidebar & Navigation

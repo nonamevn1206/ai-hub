@@ -128,6 +128,15 @@ button {
     color: var(--primary-color);
 }
 
+.logo-img {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: 0 0 15px rgba(157, 78, 221, 0.4);
+    border: 1px solid var(--primary-light);
+}
+
 .logo h1 {
     font-size: 22px;
     letter-spacing: 0.5px;
@@ -701,6 +710,14 @@ input:checked + .slider:before { transform: translateX(16px); }
 
 .btn-price.outline {
     border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.btn-price.outline:hover {
+    background: var(--hover-bg);
+    color: var(--text-primary);
+    border-color: var(--primary-color);
 }
 
 .btn-price.filled {
@@ -1095,6 +1112,59 @@ input:checked + .slider:before { transform: translateX(16px); }
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+/* Fallback Preview Styles */
+.media-preview-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.media-thumbnail {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.6;
+    transition: transform 0.5s ease;
+}
+
+.media-preview-container:hover .media-thumbnail {
+    transform: scale(1.05);
+    opacity: 0.8;
+}
+
+.play-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    background: rgba(0,0,0,0.2);
+    transition: background 0.3s ease;
+}
+
+.play-overlay .material-symbols-outlined {
+    font-size: 64px;
+    text-shadow: 0 0 20px rgba(0,0,0,0.5);
+    transition: transform 0.3s ease;
+}
+
+.media-preview-container:hover .play-overlay {
+    background: rgba(0,0,0,0);
+}
+
+.media-preview-container:hover .play-overlay .material-symbols-outlined {
+    transform: scale(1.1);
+    color: #ff0000;
 }
 
 .media-title {
