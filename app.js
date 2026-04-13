@@ -112,51 +112,61 @@ window.safeMarked = (text) => {
 };
 
 function detectAndRenderMedia(html) {
+    // Regex linh hoạt hơn để bắt kịp cả khi markdown chèn thêm tag <p> hoặc <em>
     const videoRegex = /\[\[VIDEO:(.*?):(.*?):(.*?)\]\]/g;
     const imageRegex = /\[\[IMAGE:(.*?):(.*?)\]\]/g;
-    const rawYoutubeRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
+
+    function extractYoutubeId(input) {
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        const match = input.match(regExp);
+        return (match && match[2].length === 11) ? match[2] : input.trim();
+    }
 
     let processed = html.replace(videoRegex, (match, provider, id, title) => {
-        // Tự động trích xuất ID nếu AI trả về full link trong phần ID
-        const finalId = id.includes('=') ? id.split('=')[1].split('&')[0] : (id.includes('/') ? id.split('/').pop() : id);
-        return generateVideoHTML(finalId, title);
-    });
-
-    processed = processed.replace(rawYoutubeRegex, (match, id) => {
-        // Tự động nhận diện link YouTube thô và biến thành player
-        return generateVideoHTML(id, "Video từ YouTube");
+        const cleanId = extractYoutubeId(id.replace(/<[^>]*>?/gm, '')); // Loại bỏ tag html nếu markdown chèn vào
+        const cleanTitle = title.replace(/<[^>]*>?/gm, '').trim();
+        const youtubeUrl = `https://www.youtube.com/watch?v=${cleanId}`;
+        
+        return `
+            <div class="media-artifact">
+                <div class="media-player-container">
+                    <iframe src="https://www.youtube.com/embed/${cleanId}?autoplay=0&rel=0&origin=${window.location.origin}" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                        allowfullscreen></iframe>
+                </div>
+                <div class="media-info" style="gap: 10px;">
+                    <div style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        <span class="media-title">${cleanTitle}</span>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <a href="${youtubeUrl}" target="_blank" class="icon-btn" title="Mở trực tiếp trên YouTube" style="color:#ff0000; text-decoration:none;">
+                            <span class="material-symbols-outlined">open_in_new</span>
+                        </a>
+                        <button class="icon-btn" onclick="openFloatingPlayer('youtube', '${cleanId}', '${cleanTitle}')" style="color:var(--primary-color)" title="Mở trình phát nổi">
+                            <span class="material-symbols-outlined">picture_in_picture_alt</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
     });
 
     processed = processed.replace(imageRegex, (match, url, caption) => {
+        const cleanUrl = url.replace(/<[^>]*>?/gm, '').trim();
+        const cleanCaption = caption.replace(/<[^>]*>?/gm, '').trim();
         return `
             <div class="media-artifact">
                 <div class="gallery-item" style="aspect-ratio: auto; max-height: 400px;">
-                    <img src="${url}" alt="${caption}" style="cursor: zoom-in" onclick="window.open('${url}', '_blank')">
+                    <img src="${cleanUrl}" alt="${cleanCaption}" style="cursor: zoom-in" onclick="window.open('${cleanUrl}', '_blank')">
                 </div>
                 <div class="media-info">
-                    <span class="media-title">${caption}</span>
+                    <span class="media-title">${cleanCaption}</span>
                 </div>
             </div>
         `;
     });
 
     return processed;
-}
-
-function generateVideoHTML(id, title) {
-    return `
-        <div class="media-artifact">
-            <div class="media-player-container">
-                <iframe src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe>
-            </div>
-            <div class="media-info">
-                <span class="media-title">${title}</span>
-                <button class="icon-btn" onclick="openFloatingPlayer('youtube', '${id}', '${title}')" style="color:var(--primary-color)">
-                    <span class="material-symbols-outlined">open_in_new</span>
-                </button>
-            </div>
-        </div>
-    `;
 }
 
 window.openFloatingPlayer = (provider, id, title) => {
@@ -378,18 +388,20 @@ async function streamSupremeAPI(prompt, onChunk, options = {}) {
     updateAIStatus('loading');
     const { systemPrompt, useSearch = true } = options;
     
-    // 1. Chuẩn bị ngữ cảnh Internet nếu cần - Rút ngắn timeout để tăng tốc tối đa
+    // 1. Chuẩn bị ngữ cảnh Internet - ÉP BUỘC TÌM KIẾM NẾU CÓ TỪ KHÓA MEDIA
     let webContext = "";
-    if (useSearch && prompt.length > 5 && !prompt.toLowerCase().includes('dịch')) {
-        webContext = await searchWeb(prompt.slice(0, 100));
+    const isMediaRequest = prompt.toLowerCase().match(/(phát|xem|nghe|video|phim|nhạc|ảnh|youtube)/);
+    
+    if (useSearch && (prompt.length > 5 || isMediaRequest)) {
+        updateAIStatus('loading', '🔍 Đang truy quét kho dữ liệu Media thực tế...');
+        webContext = await searchWeb(prompt.slice(0, 100) + " youtube lirik/official");
     }
     
     const finalSystem = systemPrompt || `Bạn là Siêu Trí Tuệ Supreme AI. Trả lời thông minh, chuyên sâu. 
-    KỸ NĂNG MỚI: Bạn có thể tìm và phát Media (Phim, Nhạc, Ảnh miễn phí). 
-    - Nếu người dùng muốn xem phim/video, bạn PHẢI tìm YouTube link và trả về định dạng: [[VIDEO:youtube:ID:Tiêu đề]]
-    - Lưu ý: Chỉ lấy ID của video (ví dụ dQw4w9WgXcQ) thay vì dán toàn bộ URL.
-    - Nếu bạn dán URL YouTube bình thường, hệ thống vẫn sẽ tự chuyển thành trình phát, nhưng hãy ưu tiên định dạng [[VIDEO:...]] để có trải nghiệm tốt nhất.
-    - Luôn đối chiếu ít nhất 3 nguồn để trả lời đa chiều bằng tiếng Việt.
+    KỸ NĂNG MEDIA: Bạn PHẢI sử dụng dữ liệu từ [CONTEXT] để tìm link YouTube/Ảnh thực tế.
+    - KHÔNG ĐƯỢC tự bịa ra ID YouTube. 
+    - Luôn trả về định dạng: [[VIDEO:youtube:URL_HOẶC_ID:Tiêu đề]]
+    - Nếu có nhiều kết quả, hãy chọn kết quả đầu tiên uy tín nhất.
     [CONTEXT]: ${webContext || 'Không có dữ liệu mới'}`;
     const fullPrompt = `${finalSystem}\n\nNgười dùng: ${prompt}`;
 
