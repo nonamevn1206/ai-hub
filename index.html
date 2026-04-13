@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-color="purple">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All-in-One AI Hub</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Google Material Symbols -->
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <!-- Local CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Sortable.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <!-- PDF.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <!-- Puter.js Supreme Connection -->
+    <script src="https://js.puter.com/v2/"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="material-symbols-outlined logo-icon">blur_on</span>
+                    <h1>AI Hub <span class="badge">PRO</span></h1>
+                </div>
+                <button class="icon-btn mobile-menu-btn" id="mobile-menu-close">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <div class="sidebar-main-scroll">
+                <nav class="nav-menu" id="nav-menu">
+                    <div class="nav-label">Chế Độ Trí Tuệ (Modes)</div>
+                    <button class="nav-item active" data-mode="search">
+                        <span class="material-symbols-outlined">travel_explore</span>
+                        <span>Nghiên Cứu & Tìm Kiếm</span>
+                    </button>
+                    <button class="nav-item" data-mode="chat">
+                        <span class="material-symbols-outlined">forum</span>
+                        <span>Chat & Code</span>
+                    </button>
+                    <button class="nav-item" data-mode="image">
+                        <span class="material-symbols-outlined">imagesmode</span>
+                        <span>Sáng Tạo Hình Ảnh</span>
+                    </button>
+                    <button class="nav-item" data-mode="doc">
+                        <span class="material-symbols-outlined">description</span>
+                        <span>Đọc Văn Bản (PDF)</span>
+                    </button>
+                    <button class="nav-item" data-mode="history_mode">
+                        <span class="material-symbols-outlined">history</span>
+                        <span>Tất cả Lịch sử</span>
+                    </button>
+                    
+                    <div class="nav-label">Nhân Cách AI (Personas)</div>
+                    <div class="persona-selector" id="persona-selector">
+                        <button class="persona-item active" data-persona="general" title="Trợ lý đa năng">
+                            <span class="material-symbols-outlined">smart_toy</span>
+                        </button>
+                        <button class="persona-item" data-persona="coder" title="Chuyên gia lập trình">
+                            <span class="material-symbols-outlined">terminal</span>
+                        </button>
+                        <button class="persona-item" data-persona="writer" title="Bậc thầy nội dung">
+                            <span class="material-symbols-outlined">edit_note</span>
+                        </button>
+                        <button class="persona-item" data-persona="teacher" title="Giáo viên tận tâm">
+                            <span class="material-symbols-outlined">school</span>
+                        </button>
+                    </div>
+                </nav>
+                
+                <div class="sidebar-history">
+                    <div class="nav-label" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Lịch sử gần đây</span>
+                        <button id="clear-history" title="Xóa tất cả" style="font-size: 18px; color: var(--text-secondary);"><span class="material-symbols-outlined" style="font-size: 18px;">delete_sweep</span></button>
+                    </div>
+                    <div id="history-list" class="history-list">
+                        <!-- History items will be injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="nav-item" style="cursor: default; background: var(--hover-bg); margin-bottom: 8px; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span class="material-symbols-outlined" style="color: #f59e0b;">bolt</span>
+                        <span style="font-size: 13px;">Siêu Trí Tuệ (Ultra)</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="ultra-mode-toggle-main">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <button class="nav-item" id="btn-account-settings">
+                    <span class="material-symbols-outlined">settings_account_box</span>
+                    <span>Cài Đặt Tài Khoản</span>
+                </button>
+                <button class="nav-item" id="btn-theme-settings">
+                    <span class="material-symbols-outlined">palette</span>
+                    <span>Giao Diện & Màu Sắc</span>
+                </button>
+                <button class="nav-item" id="btn-upgrade-vip" style="background: var(--hover-bg); margin-top: 4px;">
+                    <span class="material-symbols-outlined">auto_awesome</span>
+                    <span>Nâng Cấp VIP</span>
+                </button>
+                <div class="user-profile">
+                    <div class="avatar">
+                        <span class="material-symbols-outlined">person</span>
+                    </div>
+                    <div class="user-info">
+                        <span class="user-name">AI Hub Founder <span
+                                class="material-symbols-outlined verified-icon">verified</span></span>
+                        <span class="user-tier vip-badge">
+                            <span class="material-symbols-outlined" style="font-size: 12px;">diamond</span>
+                            VIP ENTERPRISE
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <button class="icon-btn mobile-menu-btn" id="mobile-menu-open">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <div class="current-mode-title" id="current-mode-title">
+                    <h2>Nghiên Cứu & Tìm Kiếm</h2>
+                    <p>Tra cứu thông tin theo thời gian thực</p>
+                </div>
+                <div id="ai-status-bar" class="ai-status-bar">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Hệ thống: Sẵn sàng</span>
+                </div>
+            </header>
+
+            <div class="mode-container" id="mode-container">
+                <!-- Chế độ AI sẽ được render ở đây bằng JS -->
+            </div>
+
+            <!-- AI Artifacts Panel -->
+            <div class="artifacts-panel" id="artifacts-panel">
+                <div class="artifacts-header">
+                    <div class="artifacts-title">
+                        <span class="material-symbols-outlined">code_blocks</span>
+                        <span>AI Artifacts</span>
+                    </div>
+                    <div class="artifacts-actions">
+                        <button class="icon-btn" id="btn-copy-artifact" title="Copy Code"><span class="material-symbols-outlined">content_copy</span></button>
+                        <button class="icon-btn" id="btn-close-artifact"><span class="material-symbols-outlined">close</span></button>
+                    </div>
+                </div>
+                <div class="artifacts-content" id="artifacts-content">
+                    <!-- Preview content or code will go here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Theme Customization Modal -->
+    <div class="modal-overlay" id="theme-modal">
+        <div class="modal content-glass">
+            <div class="modal-header">
+                <h2>Tùy Chỉnh Giao Diện</h2>
+                <button class="icon-btn close-modal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label>Chế độ nền (Mode)</label>
+                    <div class="toggle-switch">
+                        <button class="toggle-btn active" data-theme-val="dark">
+                            <span class="material-symbols-outlined">dark_mode</span> Tối
+                        </button>
+                        <button class="toggle-btn" data-theme-val="light">
+                            <span class="material-symbols-outlined">light_mode</span> Sáng
+                        </button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label>Màu chủ đạo (Primary Color)</label>
+                    <div class="color-picker-grid">
+                        <button class="color-swatch active" data-color-val="purple"
+                            style="--swatch-color: #9d4edd;"></button>
+                        <button class="color-swatch" data-color-val="blue" style="--swatch-color: #3a86ff;"></button>
+                        <button class="color-swatch" data-color-val="emerald" style="--swatch-color: #06d6a0;"></button>
+                        <button class="color-swatch" data-color-val="rose" style="--swatch-color: #ff006e;"></button>
+                        <button class="color-swatch" data-color-val="amber" style="--swatch-color: #ffbe0b;"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Customization Modal -->
+    <div class="modal-overlay" id="api-modal">
+        <div class="modal content-glass">
+            <div class="modal-header">
+                <h2>Cài Đặt Lõi Mạng Nơ-ron (API)</h2>
+                <button class="icon-btn close-api-modal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group" style="padding-bottom: 20px; border-bottom: 2px solid var(--primary-light); margin-bottom: 20px;">
+                    <label style="color: var(--primary-color); display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-outlined">security</span> MẬT MÃ FOUNDER TỐI CAO
+                    </label>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: -8px;">Nhập mật mã để mở khóa toàn bộ quyền năng VIP và cấu hình API của riêng bạn.</p>
+                    <input type="password" id="founder-password-input" placeholder="Nhập mã Founder để xác thực..." style="width: 100%; padding: 12px; font-size: 15px; border-radius: 8px; border: 2px solid var(--primary-color); background: var(--surface-color); color: var(--text-primary); outline: none;">
+                </div>
+
+                <div id="founder-content" style="display: none;">
+                    <div class="setting-group">
+                        <label>Khóa Kích Hoạt (Google Gemini API Key)</label>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: -8px;">Để AI có thể thực sự bắt
+                            đầu "Suy nghĩ" và học hỏi trả lời câu hỏi của bạn thay vì giả lập, bạn cần cung cấp một khóa kết
+                            nối từ Google.</p>
+                        <input type="password" id="api-key-input" placeholder="Dán API Key của bạn vào đây (VD: AIzaSy...)"
+                            style="width: 100%; padding: 12px; font-size: 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--hover-bg); color: var(--text-primary); outline: none;">
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank"
+                            style="font-size: 13px; color: var(--primary-color); text-decoration: none;">Nhấn vào đây để tạo
+                            API Key miễn phí</a>
+                    </div>
+                    <div class="setting-group" style="margin-top: 15px;">
+                        <label>Khóa Phụ Trợ (GitHub Models Token)</label>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-top: -8px;">Kết nối với GPT-4o,
+                            Llama 3... để thành hệ thống Supreme AI không đối thủ.</p>
+                        <input type="password" id="github-token-input" placeholder="Dán GitHub PAT vào đây (VD: ghp_...)"
+                            style="width: 100%; padding: 12px; font-size: 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--hover-bg); color: var(--text-primary); outline: none;">
+                        <a href="https://github.com/settings/tokens" target="_blank"
+                            style="font-size: 13px; color: var(--primary-color); text-decoration: none;">Lấy GitHub Token
+                            tại đây (Quyền: models:read)</a>
+                    </div>
+                    <div class="setting-group"
+                        style="margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--border-color);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <label style="margin: 0;">Chế độ Ultra (Mạnh như ChatGPT)</label>
+                                <p style="font-size: 11px; color: var(--text-secondary); margin: 0;">Sử dụng Gemini 1.5 Pro
+                                    - Thông minh tối đa, suy luận cực sâu.</p>
+                            </div>
+                            <input type="checkbox" id="ultra-mode-toggle"
+                                style="width: 20px; height: 20px; cursor: pointer;">
+                        </div>
+                    </div>
+                    <button id="btn-save-api"
+                        style="padding: 12px; border-radius: 8px; background: var(--primary-color); color: white; font-weight: 600; width: 100%; margin-top: 15px;">Kích
+                        Hoạt & Nâng Cấp Não Bộ</button>
+                </div>
+                </div>
+                
+                <div id="founder-lock-msg" style="text-align: center; padding: 40px 20px;">
+                    <span class="material-symbols-outlined" style="font-size: 64px; color: var(--border-color); margin-bottom: 15px;">lock</span>
+                    <h3 style="color: var(--text-secondary);">Truy cập bị hạn chế</h3>
+                    <p style="font-size: 14px; color: var(--text-secondary);">Vui lòng nhập mật mã Founder để cấu hình AI của bạn.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subscription / Pricing Modal -->
+    <div class="modal-overlay" id="pricing-modal">
+        <div class="modal content-glass" style="max-width: 900px;">
+            <div class="modal-header">
+                <h2>Bảng Giá & Gói Tài Khoản</h2>
+                <button class="icon-btn close-pricing-modal"><span
+                        class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="pricing-grid">
+                    <!-- Free -->
+                    <div class="pricing-card">
+                        <div class="pricing-header">
+                            <h3>Bản Miễn Phí</h3>
+                            <div class="price">0đ <span>/tháng</span></div>
+                        </div>
+                        <ul class="pricing-features">
+                            <li><span class="material-symbols-outlined" style="color:#22c55e">check_circle</span> Sử
+                                dụng mô hình Flash</li>
+                            <li><span class="material-symbols-outlined" style="color:#22c55e">check_circle</span> 10 tin
+                                nhắn/phút</li>
+                            <li><span class="material-symbols-outlined" style="color:#ef4444">cancel</span> Ưu tiên tốc
+                                độ</li>
+                            <li><span class="material-symbols-outlined" style="color:#ef4444">cancel</span> Chế độ Ultra
+                                Pro</li>
+                        </ul>
+                        <button class="btn-price outline">Đang sử dụng</button>
+                    </div>
+
+                    <!-- Pro -->
+                    <div class="pricing-card">
+                        <div class="pricing-header">
+                            <h3>Bản Chuyên Nghiệp</h3>
+                            <div class="price">199.000đ <span>/tháng</span></div>
+                        </div>
+                        <ul class="pricing-features">
+                            <li><span class="material-symbols-outlined" style="color:#22c55e">check_circle</span> Full
+                                mô hình Gemini 1.5</li>
+                            <li><span class="material-symbols-outlined" style="color:#22c55e">check_circle</span> Không
+                                giới hạn tốc độ</li>
+                            <li><span class="material-symbols-outlined" style="color:#22c55e">check_circle</span> VIP
+                                Support</li>
+                            <li><span class="material-symbols-outlined" style="color:#ef4444">cancel</span> Quyền sở hữu
+                                Admin</li>
+                        </ul>
+                        <button class="btn-price filled btn-buy-tier" data-tier="pro">Nâng cấp ngay</button>
+                    </div>
+
+                    <!-- Enterprise -->
+                    <div class="pricing-card featured">
+                        <div class="featured-tag">PHỔ BIẾN</div>
+                        <div class="pricing-header">
+                            <h3>Doanh Nghiệp VIP</h3>
+                            <div class="price">999.000đ <span>/trọn đời</span></div>
+                        </div>
+                        <ul class="pricing-features">
+                            <li><span class="material-symbols-outlined" style="color:#f59e0b">star</span> Toàn bộ sức
+                                mạnh Ultra Pro</li>
+                            <li><span class="material-symbols-outlined" style="color:#f59e0b">star</span> Băng thông ưu
+                                tiên số 1</li>
+                            <li><span class="material-symbols-outlined" style="color:#f59e0b">star</span> Quyền Admin
+                                cấp cao</li>
+                            <li><span class="material-symbols-outlined" style="color:#f59e0b">star</span> Tùy chỉnh nhân
+                                cách AI</li>
+                        </ul>
+                        <button class="btn-price gold btn-buy-tier" data-tier="enterprise">Đã sở hữu (Founder)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal content-glass">
+            <div class="modal-header">
+                <h2 id="auth-modal-title">Đăng Nhập Supreme AI</h2>
+                <button class="icon-btn close-auth-modal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="auth-form" class="setting-group">
+                    <label>Tên đăng nhập / Email</label>
+                    <input type="text" id="auth-username" placeholder="Nhập username..." style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--hover-bg); color: var(--text-primary); outline: none;">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="auth-password" placeholder="Nhập mật khẩu..." style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--hover-bg); color: var(--text-primary); outline: none;">
+                    <button type="submit" id="btn-submit-auth" class="btn-price filled" style="margin-top: 10px;">Xác nhận</button>
+                </form>
+                <div style="text-align: center; font-size: 13px; margin-top: 15px;">
+                    <span id="auth-toggle-text">Chưa có tài khoản?</span>
+                    <button id="btn-toggle-auth" style="color: var(--primary-color); font-weight: 700; background: none; border: none; cursor: pointer;">Đăng ký ngay</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment / Upgrade Modal -->
+    <div class="modal-overlay" id="payment-modal">
+        <div class="modal content-glass" style="max-width: 400px; text-align: center;">
+            <div class="modal-header">
+                <h2>Thanh Toán Nâng Cấp</h2>
+                <button class="icon-btn close-payment-modal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body" style="padding: 20px 30px 30px;">
+                <!-- Step 1: QR Display -->
+                <div id="payment-step-qr">
+                    <div id="payment-qr" style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                        <img src="qr_payment.png" alt="QR Code" style="width: 100%; border-radius: 8px;">
+                    </div>
+                    <h3 id="payment-tier-label">Nâng Cấp VIP</h3>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 10px;">Vui lòng chuyển khoản đúng số tiền của gói bạn chọn.</p>
+                    <button id="btn-confirm-sent" class="btn-price gold" style="width: 100%; margin-top: 20px;">Xác Nhận Đã Chuyển Khoản</button>
+                </div>
+
+                <!-- Step 2: Verifying (Hidden by default) -->
+                <div id="payment-step-verifying" style="display: none; padding: 40px 0;">
+                    <div class="loader-circle" style="margin: 0 auto 20px;"></div>
+                    <h3>Đang xác thực giao dịch...</h3>
+                    <p style="font-size: 14px; color: var(--text-secondary); margin-top: 10px;">Hệ thống đang kiểm tra chữ ký số của giao dịch chuyển khoản.</p>
+                </div>
+
+                <!-- Step 3: Success (Hidden by default) -->
+                <div id="payment-step-success" style="display: none; padding: 40px 0;">
+                    <span class="material-symbols-outlined" style="font-size: 80px; color: #10b981; margin-bottom: 20px;">check_circle</span>
+                    <h2 style="color: #10b981;">Thanh toán thành công!</h2>
+                    <p style="font-size: 16px; margin: 15px 0;">Tài khoản của bạn đã được nâng cấp lên gói <b id="final-tier-name">VIP</b>.</p>
+                    <button class="btn-price filled close-payment-modal" style="width: 100%; margin-top: 20px;">Bắt đầu sử dụng ngay</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canned Markdown Library for formatting AI Output -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
